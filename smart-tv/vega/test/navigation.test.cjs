@@ -7,9 +7,9 @@ const {televisionUrl,isTelevisionPage,isWebEntry,isDocumentError,retryUrl}=requi
 const server='http://192.168.0.89:8081/';
 test('retry canonicalizes root and already-TV addresses without appending duplicate paths',()=>{
  for(const suffix of ['', 'index.html#main', 'tv/', 'tv/index.html#player','tv/index.html/?v=1']){
-  assert.equal(televisionUrl(server+suffix),server+'tv/index.html');
+  assert.equal(televisionUrl(server+suffix),server+'tv/index.html?device=firetv-vega');
  }
- assert.equal(televisionUrl('https://example.org/plezy/tv/index.html#player'),'https://example.org/plezy/tv/index.html');
+ assert.equal(televisionUrl('https://example.org/plezy/tv/index.html#player'),'https://example.org/plezy/tv/index.html?device=firetv-vega');
 });
 test('media and root web documents cannot be mistaken for the TV page',()=>{
  assert.equal(isTelevisionPage(server+'tv/index.html#player',server),true);

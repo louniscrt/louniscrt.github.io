@@ -14,25 +14,25 @@ function launch(saved,settings=false,bridge=true) {
   vm.runInNewContext(script,context);
   return {nodes,messages,storage,context,submit(value){nodes.server.value=value;nodes.form.onsubmit({preventDefault(){}});}};
 }
-test('Fichier ouvert dans un navigateur : affiche un accès à Plezy, sans exception',()=>{
+test('Fichier ouvert dans un navigateur : affiche un accès à Streamizy, sans exception',()=>{
   const app=launch(undefined,false,false);assert.equal(app.nodes.browserHelp.hidden,false);assert.equal(app.messages.length,0);
 });
 test('Pont Vega disponible après le chargement : le lanceur peut être relancé',()=>{
   const app=launch(undefined,false,false);
   app.context.window.ReactNativeWebView={postMessage:value=>app.messages.push(JSON.parse(value))};
   app.context.window.PlezyLauncher.start();
-  assert.equal(app.messages[0].url,'http://192.168.1.253:8081/');assert.equal(app.nodes.browserHelp.hidden,true);
+  assert.equal(app.messages[0].url,'https://streamizy.store/');assert.equal(app.nodes.browserHelp.hidden,true);
 });
-test('Premier lancement : ouvre Plezy via le TP-Link',()=>{
-  assert.deepEqual(launch().messages,[{type:'open-server',url:'http://192.168.1.253:8081/'}]);
+test('Premier lancement : ouvre Streamizy',()=>{
+  assert.deepEqual(launch().messages,[{type:'open-server',url:'https://streamizy.store/'}]);
 });
 test('Réouverture : utilise la dernière adresse enregistrée',()=>{
   assert.equal(launch('https://plezy.example/').messages[0].url,'https://plezy.example/');
 });
-test('Mise à jour : remplace l’ancienne adresse locale par celle du TP-Link',()=>{
+test('Mise à jour : remplace les anciennes adresses locales par Streamizy',()=>{
   const app=launch('http://192.168.0.89:8081/');
-  assert.equal(app.storage.get('plezy.tv.server'),'http://192.168.1.253:8081/');
-  assert.equal(app.messages[0].url,'http://192.168.1.253:8081/');
+  assert.equal(app.storage.get('plezy.tv.server'),'https://streamizy.store/');
+  assert.equal(app.messages[0].url,'https://streamizy.store/');
 });
 test('Réglages : normalise et conserve une adresse HTTPS',()=>{
   const app=launch(undefined,true);assert.equal(app.nodes.form.hidden,false);assert.equal(app.messages.length,0);

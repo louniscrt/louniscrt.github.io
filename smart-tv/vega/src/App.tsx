@@ -7,7 +7,7 @@ import injection from './injection.json';
 import {origin, televisionUrl, isTelevisionPage, isDocumentError, retryUrl} from './navigation';
 
 const LAUNCHER = 'file:///pkg/assets/launcher.html';
-const DEFAULT_SERVER = 'http://192.168.1.253:8081/';
+const DEFAULT_SERVER = 'https://streamizy.store/';
 // Dedicated presentation, same origin and storage as the existing TV session.
 const isLauncher = (url: string) => url === LAUNCHER || url === LAUNCHER + '#settings';
 
@@ -25,7 +25,7 @@ export const App = () => {
     // A page script can run before Vega's message bridge is ready. Never leave
     // the startup screen waiting indefinitely for that initial message.
     const timeout = setTimeout(() => {
-      console.info('[PlezyTV] launcher timeout: opening default server');
+      console.info('[StreamizyTV] launcher timeout: opening default server');
       setUri(televisionUrl(DEFAULT_SERVER));
     },8000);
     return () => clearTimeout(timeout);
@@ -33,7 +33,7 @@ export const App = () => {
   useEffect(() => {
     const timer = setTimeout(() => hideSplash(),1200);
     const subscription = AppState.addEventListener('change',state => {
-      if (state !== 'active') web.current?.injectJavaScript("window.PlezyTV?.media('pause');true;");
+      if (state !== 'active') web.current?.injectJavaScript("window.PlezyTV?.media('pause');document.getElementById('video')?.pause();true;");
     });
     return () => {clearTimeout(timer); subscription.remove();};
   },[hideSplash]);
@@ -57,10 +57,10 @@ export const App = () => {
       onLoad={({nativeEvent}) => {
         hideSplash();
         if (isLauncher(nativeEvent.url)) {
-          console.info('[PlezyTV] local launcher loaded');
+          console.info('[StreamizyTV] local launcher loaded');
           web.current?.injectJavaScript('window.PlezyLauncher?.start();true;');
         } else if (isTelevisionPage(nativeEvent.url, server)) {
-          console.info('[PlezyTV] server page loaded');
+          console.info('[StreamizyTV] server page loaded');
           web.current?.injectJavaScript(injection);
         }
       }}
@@ -77,27 +77,27 @@ export const App = () => {
           // requested source is trusted here: other page navigations are blocked.
           const sender = nativeEvent.url || uri;
           if (isLauncher(sender) && message.type === 'open-server' && typeof message.url === 'string' && origin(message.url)) {
-            console.info('[PlezyTV] launcher address received');
+            console.info('[StreamizyTV] launcher address received');
             setServer(message.url); setError(''); setUri(televisionUrl(message.url));
           } else if (isTelevisionPage(sender, server)) {
             if (message.type === 'exit') exit();
-            else if (message.type === 'invalid-app') setError('Cette adresse ne fournit pas Plezy Web. Utilisez le port 8081, puis connectez Jellyfin dans Plezy.');
-            else if (message.type === 'ready') {setError('');console.info('[PlezyTV] TV interface ready; session='+(message.session===true)+'; refresh='+(message.refresh===120000?'120000':'unavailable'));}
-            else if (message.type === 'library-refreshed') console.info('[PlezyTV] library refreshed');
+            else if (message.type === 'invalid-app') setError('Cette adresse ne fournit pas l’interface TV Streamizy.');
+            else if (message.type === 'ready') {setError('');console.info('[StreamizyTV] TV interface ready; session='+(message.session===true)+'; refresh='+(message.refresh===120000?'120000':'unavailable'));}
+            else if (message.type === 'library-refreshed') console.info('[StreamizyTV] library refreshed');
           }
         } catch { /* Ignore malformed messages. No native fetch or arbitrary command bridge. */ }
       }}
       onError={({nativeEvent}) => {
-        if (isDocumentError(nativeEvent, uri)) {hideSplash();setError('Serveur Plezy inaccessible. Vérifiez le réseau de la TV et le conteneur Plezy.');}
+        if (isDocumentError(nativeEvent, uri)) {hideSplash();setError('Serveur Streamizy inaccessible. Vérifiez le réseau de la TV.');}
       }}
       onHttpError={({nativeEvent}) => {
-        if (isDocumentError(nativeEvent, uri)) {hideSplash();setError('Le serveur Plezy renvoie une erreur HTTP '+nativeEvent.statusCode+'.');}
+        if (isDocumentError(nativeEvent, uri)) {hideSplash();setError('Le serveur Streamizy renvoie une erreur HTTP '+nativeEvent.statusCode+'.');}
       }}
     />
     {!!error && <View style={styles.error}>
-      <Text style={styles.brand}>PLEZY TV</Text><Text style={styles.message}>{error}</Text>
+      <Text style={styles.brand}>STREAMIZY TV</Text><Text style={styles.message}>{error}</Text>
       <Pressable hasTVPreferredFocus onFocus={() => setFocused('retry')} style={[styles.button,focused === 'retry' && styles.focus]} onPress={reload}><Text style={styles.label}>Réessayer</Text></Pressable>
-      <Pressable onFocus={() => setFocused('address')} style={[styles.button,focused === 'address' && styles.focus]} onPress={configure}><Text style={styles.label}>Adresse de Plezy Web</Text></Pressable>
+      <Pressable onFocus={() => setFocused('address')} style={[styles.button,focused === 'address' && styles.focus]} onPress={configure}><Text style={styles.label}>Adresse Streamizy TV</Text></Pressable>
     </View>}
   </View>;
 };

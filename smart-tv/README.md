@@ -1,6 +1,6 @@
 # Lanceurs Plezy TV
 
-Ces applications affichent l’interface TV du serveur Plezy configuré. Les fichiers du site et du lecteur restent dans [`../webapp/`](../webapp/) : une mise à jour du serveur fournit ces changements aux lanceurs.
+Ces lanceurs ouvrent l’interface TV du serveur Streamizy configuré. Les fichiers du site et du lecteur restent dans [`../webapp/`](../webapp/) : une mise à jour du serveur fournit ces changements aux lanceurs.
 
 | Dossier | Utilisation |
 |---|---|
@@ -8,7 +8,7 @@ Ces applications affichent l’interface TV du serveur Plezy configuré. Les fic
 | `home/` | Module Home optionnel Android, paquet `fr.plezy.home` |
 | `vega/` | Lanceur Fire TV Vega, paquet `fr.plezy.smarttv.vega` |
 
-Au lancement, configurer l’adresse du serveur, par exemple `https://plezy.louniscartron.fr`. L’adresse et la session restent mémorisées sur l’appareil. Les touches de télécommande et de lecture sont adaptées par `app/src/main/assets/tv.js`.
+Le serveur par défaut est `https://streamizy.store/` ; une autre adresse reste configurable au lancement. L’adresse et la session restent mémorisées sur l’appareil. Les touches de télécommande et de lecture sont adaptées par `app/src/main/assets/tv.js`.
 
 ## Android TV / Xiaomi
 

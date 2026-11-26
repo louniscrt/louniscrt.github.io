@@ -31,6 +31,25 @@ const script = `(()=>{
   window.__plezyVegaPending=true;
   let attempts=0;
   function start(){
+  if(window.StreamizyUI){
+    document.documentElement.classList.add('streamizy-vega');
+    window.__streamizyVegaClient=true;
+    const video=document.getElementById('video');if(video)video.disableRemotePlayback=true;
+    document.addEventListener('keydown',event=>{
+      if(['Escape','GoBack','BrowserBack'].includes(event.key)){
+        event.preventDefault();event.stopImmediatePropagation();
+        if(!window.StreamizyUI.back())window.ReactNativeWebView.postMessage('{"type":"exit"}');
+      }
+    },true);
+    if(navigator.mediaSession&&video){
+      for(const [action,command] of Object.entries({play:'play',pause:'pause',seekbackward:'rewind',seekforward:'forward',stop:'pause'})){
+        try{navigator.mediaSession.setActionHandler(action,()=>{if(command==='play')video.play();else if(command==='pause')video.pause();else video.currentTime=Math.max(0,video.currentTime+(command==='rewind'?-10:10));});}catch{}
+      }
+    }
+    window.__streamizyVegaReady=true;
+    window.ReactNativeWebView.postMessage(JSON.stringify({type:'ready',session:true,refresh:600000}));
+    return;
+  }
   if(!window.PlezyUI){
     if(attempts++<40){setTimeout(start,250);return;}
     window.__plezyVegaPending=false;

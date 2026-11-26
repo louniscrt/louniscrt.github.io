@@ -30,7 +30,7 @@ import java.io.InputStream;
 
 /** The deployed Plezy app remains the single source for catalog, playback and accounts. */
 public class MainActivity extends Activity {
-    private static final String DEFAULT_SERVER = "http://192.168.0.89:8081/";
+    private static final String DEFAULT_SERVER = "https://streamizy.store/";
     private WebView web;
     private LinearLayout root;
     private SharedPreferences prefs;
@@ -47,12 +47,18 @@ public class MainActivity extends Activity {
         immersive();
         prefs = getSharedPreferences("plezy.tv", MODE_PRIVATE);
         server = prefs.getString("server", DEFAULT_SERVER);
+        if ("http://192.168.0.89:8081/".equals(server) || "http://192.168.1.253:8081/".equals(server)) {
+            server = DEFAULT_SERVER;
+            prefs.edit().putString("server", server).apply();
+        }
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Color.rgb(16,16,16));
         setContentView(root);
         try {
-            adapter = "(()=>{if(!window.PlezyUI || !/\\/tv\\/index\\.html$/.test(location.pathname))return false;"
+            adapter = "(()=>{if(!/\\/tv\\/index\\.html$/.test(location.pathname))return false;"
+                + "if(window.StreamizyUI){document.documentElement.classList.add('streamizy-android-tv');window.__streamizyAndroidTvClient=true;var v=document.getElementById('video');if(v)v.disableRemotePlayback=true;return true;}"
+                + "if(!window.PlezyUI)return false;"
                 + "if(window.__plezyAndroidReady)return true;"
                 + "var s=document.getElementById('plezy-tv-style');if(!s){s=document.createElement('style');s.id='plezy-tv-style';document.head.appendChild(s);}s.textContent="
                 + JSONObject.quote(asset("tv.css") + "\n" + asset("android-tv.css"))
@@ -88,7 +94,7 @@ public class MainActivity extends Activity {
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);
         settings.setTextZoom(100);
-        settings.setUserAgentString(settings.getUserAgentString() + " PlezyTV/1.0 AndroidTV");
+        settings.setUserAgentString(settings.getUserAgentString() + " PlezyTV/1.0 StreamizyTV/1.0 AndroidTV");
         web.setWebViewClient(new WebViewClient() {
             @Override public void onPageStarted(WebView view, String url, Bitmap icon) { ready = false; failed = false; }
             @Override public void onPageFinished(WebView view, String url) {
@@ -100,10 +106,10 @@ public class MainActivity extends Activity {
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, String url) { return route(url); }
             @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError e) {
-                if (request.isForMainFrame()) error("Serveur Plezy inaccessible. Vérifiez que la TV et votre serveur sont connectés au même réseau, et que le conteneur Plezy fonctionne.");
+                if (request.isForMainFrame()) error("Serveur Streamizy inaccessible. Vérifiez la connexion réseau de la TV.");
             }
             @Override public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse response) {
-                if (request.isForMainFrame()) error("Le serveur Plezy répond avec une erreur HTTP " + response.getStatusCode() + ". Vérifiez l’adresse et le conteneur Node.");
+                if (request.isForMainFrame()) error("Le serveur Streamizy répond avec une erreur HTTP " + response.getStatusCode() + ".");
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
@@ -131,7 +137,7 @@ public class MainActivity extends Activity {
             } else if (attempts > 0) {
                 view.postDelayed(() -> injectAdapter(view, serial, attempts - 1), 250);
             } else {
-                error("Cette adresse ne fournit pas Plezy TV. Vérifiez l’adresse de Plezy (port 8081).");
+                error("Cette adresse ne fournit pas l’interface TV Streamizy.");
             }
         });
     }
@@ -145,7 +151,7 @@ public class MainActivity extends Activity {
     }
     private int effectivePort(Uri url) { return url.getPort() >= 0 ? url.getPort() : "https".equals(url.getScheme()) ? 443 : 80; }
     private boolean route(String url) {
-        if ("plezytv://settings".equals(url)) { configure(); return true; }
+        if ("plezytv://settings".equals(url) || "streamizytv://settings".equals(url)) { configure(); return true; }
         if (sameOrigin(url)) return false;
         Uri link = Uri.parse(url);
         if ("http".equals(link.getScheme()) || "https".equals(link.getScheme())) {
@@ -170,7 +176,7 @@ public class MainActivity extends Activity {
         String path = uri.getPath() == null ? "/" : uri.getPath();
         path = path.replaceFirst("/(?:tv/)?index\\.html/?$", "/").replaceFirst("/tv/?$", "/");
         if (!path.endsWith("/")) path += "/";
-        return uri.buildUpon().path(path + "tv/index.html").fragment(null).build().toString();
+        return uri.buildUpon().path(path + "tv/index.html").appendQueryParameter("device", "android-tv").fragment(null).build().toString();
     }
     private void error(String message) {
         if (isFinishing()) return;
@@ -178,18 +184,18 @@ public class MainActivity extends Activity {
         root.removeAllViews();
         LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL);
         int pad = (int)(getResources().getDisplayMetrics().density * 40); box.setPadding(pad,pad,pad,pad);
-        TextView title = new TextView(this); title.setText("PLEZY TV"); title.setTextColor(Color.rgb(229,9,20)); title.setTextSize(32); box.addView(title);
+        TextView title = new TextView(this); title.setText("STREAMIZY TV"); title.setTextColor(Color.rgb(229,9,20)); title.setTextSize(32); box.addView(title);
         TextView text = new TextView(this); text.setText(message + "\n\n" + server); text.setTextColor(Color.WHITE); text.setTextSize(20); text.setPadding(0,20,0,20); box.addView(text);
         Button retry = new Button(this); retry.setText("Réessayer"); retry.setOnClickListener(v -> load()); box.addView(retry);
-        Button address = new Button(this); address.setText("Changer l’adresse de Plezy"); address.setOnClickListener(v -> configure()); box.addView(address);
+        Button address = new Button(this); address.setText("Changer l’adresse Streamizy"); address.setOnClickListener(v -> configure()); box.addView(address);
         root.addView(box); retry.requestFocus();
     }
     private void configure() {
         final EditText input = new EditText(this); input.setSingleLine(true);
         input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
         input.setText(server);
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Adresse de Plezy Web")
-            .setMessage("Adresse de votre web app, par exemple http://192.168.0.89:8081. Les identifiants Jellyfin se saisissent ensuite dans Plezy.")
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Adresse de Streamizy TV")
+            .setMessage("Adresse du serveur Streamizy, par exemple https://streamizy.store.")
             .setView(input).setNegativeButton("Annuler",null).setPositiveButton("Enregistrer",null).create();
         dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String value = input.getText().toString().trim();
@@ -231,21 +237,21 @@ public class MainActivity extends Activity {
                 case KeyEvent.KEYCODE_MEDIA_NEXT: media = "next"; break;
                 case KeyEvent.KEYCODE_MEDIA_STOP: media = "stop"; break;
             }
-            if (media != null) { web.evaluateJavascript("window.PlezyTV&&PlezyTV.media(" + JSONObject.quote(media) + ")",null); return true; }
+            if (media != null) { String command = JSONObject.quote(media); web.evaluateJavascript("if(window.PlezyTV){PlezyTV.media(" + command + ");}else{var v=document.getElementById('video');if(v){if(" + command + "==='pause')v.pause();else if(" + command + "==='play')v.play();else if(" + command + "==='toggle')(v.paused?v.play():v.pause());else if(" + command + "==='rewind')v.currentTime=Math.max(0,v.currentTime-10);else if(" + command + "==='forward')v.currentTime+=10;}}",null); return true; }
         }
         return super.dispatchKeyEvent(event);
     }
     @Override public void onBackPressed() {
         if (customVideo != null) { hideCustom(); return; }
         if (!ready) { confirmExit(); return; }
-        web.evaluateJavascript("!!(window.PlezyTV&&PlezyTV.back())", value -> { if (!"true".equals(value)) confirmExit(); });
+        web.evaluateJavascript("if(window.PlezyTV)!!PlezyTV.back();else if(window.StreamizyUI&&StreamizyUI.back)!!StreamizyUI.back();else false", value -> { if (!"true".equals(value)) confirmExit(); });
     }
     private void confirmExit() {
-        new AlertDialog.Builder(this).setTitle("Quitter Plezy TV ?").setNegativeButton("Rester",null)
+        new AlertDialog.Builder(this).setTitle("Quitter Streamizy TV ?").setNegativeButton("Rester",null)
             .setPositiveButton("Quitter",(dialog,which) -> finish()).show();
     }
     @Override protected void onPause() {
-        if (web != null) { web.evaluateJavascript("if(window.PlezyTV)PlezyTV.media('pause');",null); web.onPause(); }
+        if (web != null) { web.evaluateJavascript("if(window.PlezyTV)PlezyTV.media('pause');else{var v=document.getElementById('video');if(v)v.pause();}",null); web.onPause(); }
         super.onPause();
     }
     @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
