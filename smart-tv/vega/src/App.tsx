@@ -82,7 +82,7 @@ export const App = () => {
           } else if (isTelevisionPage(sender, server)) {
             if (message.type === 'exit') exit();
             else if (message.type === 'invalid-app') setError('Cette adresse ne fournit pas l’interface TV Streamizy.');
-            else if (message.type === 'ready') {setError('');console.info('[StreamizyTV] TV interface ready; session='+(message.session===true)+'; refresh='+(message.refresh===120000?'120000':'unavailable'));}
+            else if (message.type === 'ready') {setError('');console.info('[StreamizyTV] TV interface ready; session='+(message.session===true)+'; refresh='+(message.refresh===600000?'600000':'unavailable'));}
             else if (message.type === 'library-refreshed') console.info('[StreamizyTV] library refreshed');
           }
         } catch { /* Ignore malformed messages. No native fetch or arbitrary command bridge. */ }

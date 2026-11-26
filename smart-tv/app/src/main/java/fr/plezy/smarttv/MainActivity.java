@@ -28,7 +28,7 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 
-/** The deployed Plezy app remains the single source for catalog, playback and accounts. */
+/** Streamizy's server web app remains the source for catalog, playback and accounts. */
 public class MainActivity extends Activity {
     private static final String DEFAULT_SERVER = "https://streamizy.store/";
     private WebView web;
